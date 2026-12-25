@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CapPro - AI Video Captions</title>
+<style>
+:root{--bg:#120d1f;--card:#1e1631;--line:#35285a;--ac:#a78bfa;--hi:#f4d35e;--tx:#f5f1ff;--mu:#a99cc4;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:16px;padding-top:calc(16px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));display:grid;gap:14px}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:26px}h1 span{color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+button,select,input[type=text],input[type=password]{font:inherit;color:var(--tx);background:#2b2048;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+select,input[type=text],input[type=password]{width:100%}
+button{cursor:pointer}
+.p{background:var(--ac);color:#1a1030;font-weight:700;border:0;width:100%}
+.sel{background:var(--ac);color:#1a1030;border-color:var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.mu{color:var(--mu);font-size:14px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:28px 12px;text-align:center;cursor:pointer;display:grid;gap:4px}
+.drop input{display:none}
+.step{display:flex;gap:12px;align-items:center;opacity:.45}.step.on,.step.done{opacity:1}
+.dot{width:28px;height:28px;border-radius:50%;background:#2b2048;display:grid;place-items:center;font-weight:700}
+.on .dot{background:var(--ac);color:#1a1030}.done .dot{background:#3ddc97;color:#06281c}
+.bar{height:12px;border-radius:6px;background:#2b2048}
+.bar i{display:block;height:100%;width:0;border-radius:6px;overflow:hidden;position:relative;background:linear-gradient(90deg,#7c3aed,#a78bfa,#c4b5fd);filter:drop-shadow(0 0 6px #a78bfa) drop-shadow(0 0 14px #7c3aed)}
+.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff7,transparent);animation:sh 1.2s linear infinite}
+@keyframes sh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.bar i::after{animation:none}}
+#pct,#xpct{font-size:44px;font-weight:800;text-align:center;color:var(--ac);text-shadow:0 0 18px #7c3aed;font-variant-numeric:tabular-nums}
+.stage{position:relative;background:#000;border-radius:16px;overflow:hidden}
+video{width:100%;max-height:60vh;display:block}
+#cap{position:absolute;left:4%;right:4%;bottom:12%;text-align:center;pointer-events:none;font-size:clamp(16px,5vw,30px);line-height:1.3}
+#cap em{font-style:normal}
+.hormozi{font-weight:900;text-transform:uppercase;-webkit-text-stroke:1px #000;text-shadow:0 3px 0 #000;color:#fff}.hormozi .on{color:#3dff7a}
+.neon{color:#7df9ff;font-weight:700;text-shadow:0 0 6px #00e5ff,0 0 16px #00e5ff}.neon .on{color:#ff4fd8;text-shadow:0 0 6px #ff4fd8,0 0 16px #ff4fd8}
+.karaoke{color:#fff;font-weight:800}.karaoke em{background:#000b;padding:4px 10px;border-radius:10px}.karaoke .on{color:var(--hi)}
+.clean{color:#fff;font-weight:600;text-shadow:0 1px 4px #000}
+#home{display:grid;gap:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer}
+.pc img{width:100%;height:110px;object-fit:cover;display:block;background:#2b2048}
+.pc div{padding:8px 10px;display:grid}.pc b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pc button{position:absolute;top:6px;right:6px;padding:2px 9px;border-radius:50%}
+h2{margin:0;font-size:20px}.row2{display:flex;justify-content:space-between;align-items:baseline}
+.sheet{position:fixed;inset:0;background:#000b;display:flex;z-index:5}
+.panel{background:var(--card);border-radius:24px 24px 0 0;padding:16px;width:100%;max-width:620px;margin:auto auto 0;max-height:92vh;overflow:auto;display:grid;gap:12px;animation:up .3s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+.panel video{width:100%;max-height:30vh;border-radius:14px;background:#000}
+.grab{width:44px;height:4px;border-radius:2px;background:var(--line);margin:auto}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;color:var(--mu);font-size:14px}.meta b{color:var(--tx);font-weight:500}
+#start{display:grid;place-items:center;text-align:center;min-height:80vh}
+.pop{display:grid;gap:14px;justify-items:center}
+.pop img,#pthumb{width:min(80vw,320px);aspect-ratio:16/10;object-fit:cover;border-radius:18px;background:#2b2048}#pthumb{justify-self:center}
+.tick{width:46px;height:46px;border-radius:50%;background:#3ddc97;color:#06281c;display:grid;place-items:center;font-size:26px;font-weight:800;animation:pp .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pp{from{transform:scale(0)}}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--ac);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+dialog{background:transparent;border:0;padding:0;width:min(92vw,420px);color:var(--tx)}dialog::backdrop{background:#000b}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Cap<span>Pro</span></h1><button id="gear">API keys</button></header>
+
+<section id="home">
+  <label class="drop"><input id="file" type="file" accept="video/*,audio/*"><b>Create captions</b><span class="mu">Pick a video from your gallery</span></label>
+  <div class="row2"><h2>Your projects</h2><span class="mu" id="cnt"></span></div>
+  <div id="list" class="grid"></div>
+</section>
+
+<section id="start" hidden><div class="pop"><img id="sthumb" alt=""><div class="tick">✓</div><h2>Captioning started</h2><div class="spin"></div><p class="mu">Captions keep being made while you wait.</p></div></section>
+
+<section id="prog" class="card" hidden>
+  <img id="pthumb" alt="">
+  <div id="steps" class="card" style="border:0;padding:0"></div>
+  <div id="pct">0%</div>
+  <div class="mu" style="text-align:center"><div id="heard"></div><div id="eta"></div></div>
+  <div class="bar"><i id="fill"></i></div>
+  <button id="cancel">Cancel</button>
+</section>
+
+<section id="res" class="card" hidden>
+  <div class="stage"><video id="vid" controls playsinline></video><div id="cap" class="hormozi"></div></div>
+  <div class="row" id="styles"></div>
+  <p class="mu" id="note"></p>
+  <div class="row" id="tgl"><button id="t0" class="sel">Original</button><button id="t1"></button></div>
+  <div class="card" style="background:#190f2c">
+    <b>Download video with captions</b>
+    <div class="row" id="qual"></div>
+    <button class="p" id="vdl">Download video</button>
+    <div id="xrun" hidden>
+      <div id="xpct">0%</div><div class="bar"><i id="xfill"></i></div>
+      <div class="mu" id="xinfo" style="text-align:center"></div>
+      <p class="mu" style="margin:0;text-align:center">Keep this screen on until it finishes</p>
+      <button id="xcancel">Cancel</button>
+    </div>
+  </div>
+  <div class="row"><button class="p" id="srt">Download .SRT</button><button class="p" id="txt">Download .TXT</button></div>
+  <button id="again">New video</button>
+</section>
+</main>
+
+<div id="sheet" class="sheet" hidden><div class="panel">
+  <div class="grab"></div><h2>Ready to caption?</h2>
+  <video id="pv" controls playsinline muted></video>
+  <input id="pname" type="text">
+  <div class="meta" id="meta"></div>
+  <b>Spoken language</b><div class="row" id="chips"></div>
+  <label class="mu"><input type="checkbox" id="tr" checked> Translate with Gemini to</label><input type="text" id="to" value="Hindi">
+  <div class="row"><button id="other">Choose another</button><button class="p" id="go">Start captioning</button></div>
+</div></div>
+
+<dialog id="dlg"><form method="dialog" class="card">
+  <b>API keys</b>
+  <input id="kg" type="password" placeholder="Groq API key">
+  <input id="km" type="password" placeholder="Gemini API key">
+  <p class="mu">Saved only in this browser’s localStorage. Anyone who can use this browser can read them.</p>
+  <button class="p" id="save" value="ok">Save</button>
+</form></dialog>
+
+<script>
+const $=s=>document.querySelector(s),K={g:'cappro_groq',m:'cappro_gemini'},mem={};
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){if(v===undefined)return mem[k]||'';mem[k]=v}};
+const view=v=>{['home','start','prog','res'].forEach(i=>$('#'+i).hidden=i!==v);if(v==='home')renderList()};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const cget=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},cset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const buzz=()=>{try{navigator.vibrate([120,60,120])}catch(e){}};
+const cjk=s=>/[\u3040-\u30ff\u4e00-\u9fff]/.test(s);
+let file,orig,tr,cur,run=0,ctl,last='',loop=0,engine='',lastMsg='',T0=0,th='',pdur=0,lang='',all=false,wl,fk='',ka;
+const vid=$('#vid'),cap=$('#cap');
+
+$('#gear').onclick=()=>{$('#kg').value=ls(K.g);$('#km').value=ls(K.m);$('#dlg').showModal()};
+$('#save').onclick=()=>{ls(K.g,$('#kg').value.trim());ls(K.m,$('#km').value.trim())};
+
+
+const NAMES=['Extracting audio','Recognising speech','Translating (Gemini, Groq backup)'];
+$('#steps').innerHTML=NAMES.map((n,i)=>`<div class="step" id="s${i}"><div class="dot">${i+1}</div><div style="flex:1"><b>${n}</b><div class="mu" id="m${i}">Waiting</div></div><b class="mu" id="p${i}"></b></div>`).join('');
+const P={i:-1,shown:0,target:0,ceil:0};
+function step(i,msg,pct,ceil=pct){
+  NAMES.forEach((_,j)=>{$('#s'+j).className='step'+(j<i?' done':j===i?' on':'');if(j<i)$('#p'+j).textContent='100%';else if(j>i)$('#p'+j).textContent=''});
+  $('#m'+i).textContent=msg;if(msg!==lastMsg){lastMsg=msg;notify('Generating captions',msg+' · '+Math.round(pct)+'%')}
+  if(P.i!==i){P.i=i;P.shown=0}
+  P.target=pct;P.ceil=Math.max(ceil,pct);
+}
+// The bar eases to each real checkpoint, then creeps slowly so it never looks frozen
+function tickProg(){
+  if(!$('#prog').hidden&&P.i>=0){
+    if(P.shown<P.target)P.shown=Math.min(P.target,P.shown+Math.max((P.target-P.shown)*.12,.3));
+    else if(P.shown<P.ceil)P.shown=Math.min(P.ceil,P.shown+.03);
+    const v=Math.floor(P.shown)+'%';
+    $('#fill').style.width=P.shown+'%';document.title=Math.floor(P.shown)+'% · CapPro';if(T0)$('#eta').textContent='Working for '+mmss((Date.now()-T0)/1000);$('#pct').textContent=v;$('#p'+P.i).textContent=v;
+  }
+  requestAnimationFrame(tickProg);
+}
+tickProg();
+const fin=async()=>{P.target=P.ceil=100;const t=Date.now();while(P.shown<99.5&&Date.now()-t<800)await new Promise(r=>setTimeout(r,40))};
+
+// Step 1: decode the audio at 16 kHz, mix to mono, split into parts under Groq's 25 MB limit
+async function extract(f){
+  const ctx=new OfflineAudioContext(1,1,16000);let a;
+  try{a=await ctx.decodeAudioData(await f.arrayBuffer())}
+  catch(e){throw new Error('This browser couldn’t read the audio. Try Chrome with an MP4 (H.264/AAC) file.')}
+  const n=a.length,m=a.getChannelData(0);
+  for(let c=1;c<a.numberOfChannels;c++){const d=a.getChannelData(c);for(let i=0;i<n;i++)m[i]=(m[i]*c+d[i])/(c+1)}
+  return m;
+}
+function chunks(m,sr=16000,max=600){
+  const out=[];let s=0;
+  while(s<m.length){
+    let e=Math.min(s+max*sr,m.length);
+    if(e<m.length){ // cut at the quietest 0.1 s in the last 10 s
+      let best=e-1600,low=1e12;
+      for(let c=e-10*sr;c<e-1600;c+=1600){let r=0;for(let i=c;i<c+1600;i+=8)r+=m[i]*m[i];if(r<low){low=r;best=c}}
+      e=best+800;
+    }
+    out.push({off:s/sr,data:m.subarray(s,e)});s=e;
+  }
+  return out;
+}
+function wav(f){
+  const b=new DataView(new ArrayBuffer(44+f.length*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');b.setUint32(4,36+f.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);
+  b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,f.length*2,true);
+  for(let i=0;i<f.length;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);
+  return new Blob([b],{type:'audio/wav'});
+}
+
+// Step 2: Groq Whisper with word timestamps
+async function groq(blob,lang,sig,say){
+  let last;
+  for(const model of ['whisper-large-v3','whisper-large-v3-turbo']){
+    for(let a=1;a<=2;a++){
+      const fd=new FormData();
+      fd.append('file',blob,'audio.wav');fd.append('model',model);fd.append('response_format','verbose_json');
+      fd.append('timestamp_granularities[]','word');if(lang)fd.append('language',lang);
+      const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+ls(K.g)},body:fd,signal:sig});
+      if(r.ok)return r.json();
+      last=new Error('Groq error '+r.status+' ('+model+'): '+(await r.text()).slice(0,300));
+      const w=+r.headers.get('retry-after')||0;
+      if(r.status===429&&a===1&&w&&w<=45){say(`Groq limit reached. Waiting ${w}s…`);await sleep(w*1000+500,sig);continue}
+      break;
+    }
+  }
+  throw last;
+}
+function group(ws){
+  const out=[];let c=[];
+  const j=a=>a.map(x=>x.t).join(cjk(a[0].t)?'':' ');
+  const flush=()=>{if(c.length)out.push({s:c[0].s,e:c[c.length-1].e,t:j(c),w:c});c=[]};
+  for(const w of ws){const l=c[c.length-1];if(l&&(w.s-l.e>.7||w.e-c[0].s>3.5||j(c).length>=(cjk(w.t)?14:28)))flush();c.push(w)}
+  flush();return out;
+}
+
+// Step 3: translation. Gemini first (3 tries on 503), then Groq as the backup
+const MODELS={gemini:['gemini-2.5-flash','gemini-flash-latest'],groq:['llama-3.3-70b-versatile','openai/gpt-oss-120b']};
+const sleep=(ms,sig)=>new Promise((ok,no)=>{const t=setTimeout(ok,ms);sig.addEventListener('abort',()=>{clearTimeout(t);no(new DOMException('Cancelled','AbortError'))},{once:true})});
+const ask=(to,p)=>`Translate each subtitle into ${to}. Keep the same order. Return only JSON like {"t":["..."]} with exactly ${p.length} strings.\n`+JSON.stringify(p);
+const valid=(t,p)=>{if(!Array.isArray(t)||t.length!==p.length)throw new Error('incomplete translation');return t};
+async function viaGemini(p,to,sig,say){
+  let last;
+  for(const model of MODELS.gemini){
+    for(let a=1;a<=3;a++){
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+        method:'POST',signal:sig,headers:{'Content-Type':'application/json','x-goog-api-key':ls(K.m)},
+        body:JSON.stringify({contents:[{parts:[{text:ask(to,p)}]}],generationConfig:{responseMimeType:'application/json'}})
+      });
+      if(r.ok){try{return valid(JSON.parse((await r.json()).candidates[0].content.parts[0].text).t,p)}catch(e){last=e;break}}
+      last=new Error(`${model} error ${r.status}`);
+      if(![503,429].includes(r.status)||a===3)break;
+      say(`Gemini is busy (${r.status}). Retry ${a+1} of 3…`);await sleep(r.status===429?12000:1500*a,sig);
+    }
+  }
+  throw last;
+}
+const dead=new Set();
+async function viaGroq(p,to,sig){
+  let last;
+  for(const model of MODELS.groq){ // a retired model is skipped for the rest of the session
+    if(dead.has(model))continue;
+    for(let a=1;a<=2;a++){
+      const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+        method:'POST',signal:sig,headers:{'Content-Type':'application/json',Authorization:'Bearer '+ls(K.g)},
+        body:JSON.stringify({model,...(model.startsWith('openai/')?{reasoning_effort:'low'}:{}),response_format:{type:'json_object'},messages:[{role:'user',content:ask(to,p)}]})
+      });
+      if(!r.ok){last=new Error(`Groq ${model} error ${r.status}`);if(r.status===429&&a===1){await sleep(8000,sig);continue}if(r.status<500&&r.status!==429)dead.add(model);break}
+      try{return [valid(JSON.parse((await r.json()).choices[0].message.content).t,p),model]}catch(e){last=e}
+    }
+  }
+  throw last||new Error('no Groq model available');
+}
+async function gem(lines,to,sig){
+  const B=80,out=[],used=new Set();let backup=!ls(K.m),why=backup?'no Gemini key saved':'',bad=0,fail='';
+  const say=m=>{const a=100*out.length/lines.length,b=100*Math.min(lines.length,out.length+B)/lines.length;step(2,m,a,b-2)};
+  if(backup)say('No Gemini key, using Groq…');
+  for(let i=0;i<lines.length;i+=B){
+    const p=lines.slice(i,i+B).map(l=>l.t),ck=`cpt:${fk}:${to}:${B}:${i}`;let t=cget(ck);
+    if(t&&t.length!==p.length)t=null;
+    for(let k=0;k<3&&!t;k++){
+      if(k){say(`Rate limit. Waiting 20 s, then trying again (${k+1} of 3)…`);await sleep(20000,sig)}
+      if(!backup){
+        try{t=await viaGemini(p,to,sig,say);used.add('Gemini')}
+        catch(e){if(e.name==='AbortError')throw e;backup=true;why=e.message;say(`Gemini failed (${e.message}). Switching to Groq…`)}
+      }
+      if(backup&&!t){
+        try{let m;[t,m]=await viaGroq(p,to,sig);used.add('Groq ('+m+')')}
+        catch(e){if(e.name==='AbortError')throw e;fail=e.message}
+      }
+    }
+    if(!t){bad=lines.length-i;out.push(...lines.slice(i).map(l=>l.t));break}
+    cset(ck,t);out.push(...t);say('Translating…');
+    if(i+B<lines.length)await sleep(1200,sig);
+  }
+  engine=(used.size?'Translated with '+[...used].join(' + ')+(why?` (Gemini failed: ${why})`:''):'Translation failed')
+    +(bad?`. Only ${lines.length-bad} of ${lines.length} lines done (${fail}). Run the same video again later: finished parts are saved.`:'');
+  return lines.map((l,i)=>({s:l.s,e:l.e,t:out[i]}));
+}
+
+$('#go').onclick=async()=>{
+  if(!file)return alert('Choose a video first.');
+  const want=$('#tr').checked;
+  if(!ls(K.g))return $('#gear').click();
+  const me=++run,stale=()=>me!==run;ctl=new AbortController();pv.pause();$('#sheet').hidden=true;$('#pthumb').src=$('#sthumb').src=th;try{Notification.requestPermission()}catch(e){}keepAlive(true);try{wl=await navigator.wakeLock.request('screen')}catch(e){}view('start');await new Promise(r=>setTimeout(r,1500));if(stale())return;view('prog');T0=Date.now();lastMsg='';fk=[file.name,file.size,file.lastModified,lang].join('|');try{Object.keys(localStorage).filter(k=>/^cp[ct]:/.test(k)&&!k.startsWith('cpc:'+fk)&&!k.startsWith('cpt:'+fk)).forEach(k=>localStorage.removeItem(k))}catch(e){}P.i=-1;P.shown=0;NAMES.forEach((_,j)=>{$('#m'+j).textContent='Waiting';$('#p'+j).textContent=''});
+  try{
+    step(0,'Reading and decoding the video…',8,55);
+    const pcm=await extract(file);if(stale())return;
+    step(0,'Analyzing audio…',70,90);
+    const parts=chunks(pcm),words=[];
+    await fin();if(stale())return;
+    for(let i=0;i<parts.length;i++){
+      step(1,`Part ${i+1} of ${parts.length}`,100*i/parts.length,100*(i+1)/parts.length-2);
+      const ck='cpc:'+fk+':'+i;let j=cget(ck);
+      if(!j){j=await groq(wav(parts[i].data),lang,ctl.signal,m=>step(1,m,100*i/parts.length,100*(i+1)/parts.length-2));if(stale())return;cset(ck,{words:j.words,language:j.language})}
+      heard(j.language);
+      (j.words||[]).forEach(w=>words.push({t:w.word.trim(),s:w.start+parts[i].off,e:w.end+parts[i].off}));
+    }
+    await fin();if(stale())return;
+    orig=group(words);if(!orig.length)throw new Error('No speech found in this video.');
+    tr=null;engine='';
+    if(want){
+      step(2,'Translating…',0,5);
+      try{tr=await gem(orig,$('#to').value||'Hindi',ctl.signal);await fin()}
+      catch(e){if(e.name==='AbortError')throw e;tr=null;engine='Translation failed. '+e.message}
+      if(stale())return;
+    }
+    await saveProject();notify('Captions ready',orig[0].t);buzz();showResult();
+  }catch(e){if(!stale()){notify('Captioning failed',e.message);view('home');alert(e.name==='AbortError'?'Cancelled.':e.message+(/rate limit|429/i.test(e.message)?'\n\nFinished parts are saved. Run the same video again after the limit resets and it continues where it stopped.':''))}}finally{wl&&wl.release();keepAlive(false);document.title='CapPro'}
+};
+$('#cancel').onclick=()=>{run++;ctl&&ctl.abort();view('home')};
+$('#again').onclick=()=>{vid.pause();view('home')};
+
+// Player and styles
+$('#styles').innerHTML=[['hormozi','Hormozi'],['neon','Neon'],['karaoke','Karaoke'],['clean','Clean']].map(([k,n])=>`<button data-s="${k}" class="${k==='hormozi'?'sel':''}">${n}</button>`).join('');
+$('#styles').onclick=e=>{const s=e.target.dataset.s;if(!s)return;cap.className=s;[...$('#styles').children].forEach(b=>b.classList.toggle('sel',b===e.target))};
+function mark(){$('#t0').classList.toggle('sel',cur===orig);$('#t1').classList.toggle('sel',cur===tr);last=''}
+$('#t0').onclick=()=>{cur=orig;mark()};$('#t1').onclick=()=>{cur=tr;mark()};
+function draw(){
+  if(cur){
+    const t=vid.currentTime,l=cur.find(x=>t>=x.s&&t<=x.e);let h='';
+    if(l){
+      const ws=l.w?l.w.map(x=>x.t):l.t.split(' ');
+      const n=l.w?l.w.findIndex(x=>t>=x.s&&t<=x.e):Math.floor((t-l.s)/Math.max(.1,l.e-l.s)*ws.length);
+      h='<em>'+ws.map((w,i)=>`<span${i===n?' class="on"':''}>${esc(w)}</span>`).join(cjk(l.t)?'':' ')+'</em>';
+    }
+    if(h!==last){cap.innerHTML=h;last=h}
+  }
+  requestAnimationFrame(draw);
+}
+
+// Downloads
+const ts=s=>new Date(Math.round(s*1000)).toISOString().slice(11,23).replace('.',',');
+function dl(ext){
+  const body=ext==='txt'?cur.map(l=>l.t).join('\n'):cur.map((l,i)=>`${i+1}\n${ts(l.s)} --> ${ts(l.e)}\n${l.t}\n`).join('\n');
+  saveBlob(new Blob([body],{type:'text/plain;charset=utf-8'}),(file.name.replace(/\.\w+$/,'')||'captions')+(cur===tr?'-translated':'')+'.'+ext);
+}
+$('#srt').onclick=()=>dl('srt');$('#txt').onclick=()=>dl('txt');
+
+// Sheet, projects, notifications
+const pv=$('#pv');
+const LANGS=[['','Auto-detect'],['zh','中文'],['en','English'],['hi','हिन्दी'],['ur','اردو'],['es','Español'],['ar','العربية'],['ja','日本語'],['ko','한국어'],['bn','বাংলা'],['ta','தமிழ்'],['te','తెలుగు'],['mr','मराठी'],['pa','ਪੰਜਾਬੀ'],['gu','ગુજરાતી']];
+function chips(){$('#chips').innerHTML=LANGS.slice(0,all?99:4).map(([c,n])=>`<button data-c="${c}" class="${c===lang?'sel':''}">${n}</button>`).join('')+(all?'':'<button data-more>See all ›</button>')}
+$('#chips').onclick=e=>{if(e.target.dataset.more!==undefined)all=true;else if(e.target.dataset.c!==undefined)lang=e.target.dataset.c;chips()};
+chips();
+const heard=l=>{if(l)$('#heard').textContent='Language heard: '+l[0].toUpperCase()+l.slice(1)};
+function thumb(v){const c=document.createElement('canvas');c.width=320;c.height=Math.round(v.videoHeight*320/v.videoWidth);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
+$('#file').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;file=f;th='';
+  pv.src=URL.createObjectURL(f);$('#pname').value=f.name.replace(/\.\w+$/,'');
+  pv.onloadedmetadata=()=>{pdur=pv.duration;
+    $('#meta').innerHTML=[['Recorded',new Date(f.lastModified).toLocaleString()],['Length',mmss(pdur)],['Resolution',pv.videoWidth?pv.videoWidth+' × '+pv.videoHeight:'Audio only'],['Size',(f.size/1e6).toFixed(1)+' MB']].map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join('');
+    pv.currentTime=Math.min(1,pdur/2)};
+  pv.onseeked=()=>{if(pv.videoWidth)th=thumb(pv);pv.onseeked=null};
+  $('#sheet').hidden=false;
+};
+$('#other').onclick=()=>$('#file').click();
+$('#sheet').onclick=e=>{if(e.target.id==='sheet'){pv.pause();$('#sheet').hidden=true}};
+const db=new Promise((ok,no)=>{const r=indexedDB.open('cappro',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const idb=async(m,...a)=>{const d=await db;return new Promise((ok,no)=>{const q=d.transaction('p',m==='getAll'?'readonly':'readwrite').objectStore('p')[m](...a);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})};
+async function saveProject(){try{await idb('put',{id:Date.now(),name:$('#pname').value||file.name,date:new Date().toDateString(),dur:pdur,thumb:th,orig,tr,engine,to:$('#to').value||'Hindi',blob:file})}catch(e){}}
+async function renderList(){
+  let a=[];try{a=await idb('getAll')}catch(e){}
+  a.sort((x,y)=>y.id-x.id);
+  $('#cnt').textContent=a.length?a.length+(a.length>1?' captions':' caption'):'';
+  $('#list').innerHTML=a.map(p=>`<div class="pc" data-id="${p.id}"><img src="${p.thumb||''}" alt=""><div><b>${esc(p.name)}</b><span class="mu">${p.date} · ${mmss(p.dur||0)}</span></div><button data-del="${p.id}">✕</button></div>`).join('')||'<p class="mu">No captions yet. Tap “Create captions” to start.</p>';
+  $('#list').onclick=async e=>{
+    const d=e.target.dataset.del;
+    if(d){if(confirm('Delete this project?')){await idb('delete',+d);renderList()}return}
+    const c=e.target.closest('.pc');if(!c)return;
+    const p=a.find(x=>x.id==c.dataset.id);
+    file=p.blob;orig=p.orig;tr=p.tr;engine=p.engine;$('#to').value=p.to;th=p.thumb;showResult();
+  };
+}
+function showResult(){
+  vid.src=URL.createObjectURL(file);cur=orig;last='';
+  $('#tgl').hidden=!tr;$('#note').textContent=engine;$('#t1').textContent=$('#to').value||'Hindi';mark();
+  view('res');if(!loop){loop=1;draw()}
+}
+// Best effort: Android Chrome cannot show notifications from a local page, desktop browsers can
+function notify(t,b){if(window.AndroidSaver){if(/ready|failed|saved/i.test(t))AndroidSaver.done(t,String(b));return}if(ka)try{navigator.mediaSession.metadata=new MediaMetadata({title:t,artist:b})}catch(e){}try{if(Notification.permission==='granted')new Notification(t,{body:b,tag:'cappro'})}catch(e){}}
+renderList();
+
+// Video export (real time): video + captions drawn on a canvas, recorded with MediaRecorder
+const QUAL={High:[1080,8e6],Medium:[720,4e6],Low:[480,1.8e6]};let q='High',xs=0,xjob=null;
+$('#qual').innerHTML=Object.keys(QUAL).map(k=>`<button data-q="${k}" class="${k===q?'sel':''}">${k}</button>`).join('');
+$('#qual').onclick=e=>{const k=e.target.dataset.q;if(!k)return;q=k;[...$('#qual').children].forEach(b=>b.classList.toggle('sel',b===e.target))};
+const ST={hormozi:{c:'#fff',hi:'#3dff7a',up:1,stroke:1,glow:'#000',gb:0},neon:{c:'#7df9ff',hi:'#ff4fd8',glow:'#00e5ff',gb:14},karaoke:{c:'#fff',hi:'#f4d35e',bg:'#000b'},clean:{c:'#fff',hi:'#fff',glow:'#000',gb:5}};
+function drawCap(x,W,H,t){
+  const l=cur.find(a=>t>=a.s&&t<=a.e);if(!l)return;
+  const st=ST[cap.className]||ST.clean,fs=Math.round(Math.min(W,H)*.06);
+  x.font=`800 ${fs}px system-ui,"Noto Sans Devanagari",sans-serif`;x.textBaseline='top';x.lineJoin='round';
+  const sw=cjk(l.t)?0:x.measureText(' ').width;
+  let ws=l.w?l.w.map(a=>a.t):l.t.split(' ');
+  const n=l.w?l.w.findIndex(a=>t>=a.s&&t<=a.e):Math.floor((t-l.s)/Math.max(.1,l.e-l.s)*ws.length);
+  if(st.up)ws=ws.map(w=>w.toUpperCase());
+  const lines=[];let ln=[],lw=0;
+  ws.forEach((w,i)=>{const m=x.measureText(w).width;if(ln.length&&lw+sw+m>W*.9){lines.push(ln);ln=[];lw=0}lw+=(ln.length?sw:0)+m;ln.push([w,i,m])});
+  lines.push(ln);
+  const wd=L=>L.reduce((a,b)=>a+b[2],0)+sw*(L.length-1),lh=fs*1.3,y0=H*.86-lines.length*lh;
+  if(st.bg){const mw=Math.max(...lines.map(wd));x.fillStyle=st.bg;x.fillRect((W-mw)/2-fs*.4,y0-fs*.2,mw+fs*.8,lines.length*lh+fs*.1)}
+  lines.forEach((L,r)=>{let px=(W-wd(L))/2;
+    L.forEach(([w,i,m])=>{
+      x.shadowColor=st.glow||'transparent';x.shadowBlur=(st.gb||0)*fs/30;
+      if(st.stroke){x.lineWidth=fs*.14;x.strokeStyle='#000';x.strokeText(w,px,y0+r*lh)}
+      x.fillStyle=i===n?st.hi:st.c;x.fillText(w,px,y0+r*lh);px+=m+sw})});
+  x.shadowBlur=0;
+}
+const xui=run=>{$('#xrun').hidden=!run;$('#vdl').hidden=run;$('#qual').hidden=run};
+async function exportVideo(){
+  const my=++xs;let ev,ac,wl2;xl=0;
+  try{
+    ev=document.createElement('video');ev.style.cssText='position:fixed;width:1px;height:1px;opacity:0';ev.playsInline=true;
+    ev.src=URL.createObjectURL(file);document.body.appendChild(ev);
+    await new Promise((ok,no)=>{ev.onloadedmetadata=ok;ev.onerror=()=>no(new Error('Cannot read this video.'))});
+    const [tgt,bps]=QUAL[q],sc=Math.min(1,tgt/Math.min(ev.videoWidth,ev.videoHeight));
+    const W=Math.round(ev.videoWidth*sc/2)*2,H=Math.round(ev.videoHeight*sc/2)*2;
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+    ac=new AudioContext();const dst=ac.createMediaStreamDestination();ac.createMediaElementSource(ev).connect(dst);
+    const stream=cv.captureStream(30);dst.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+    const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+    if(!mime)throw new Error('This browser cannot record video. Use Chrome.');
+    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bps,audioBitsPerSecond:128e3}),bits=[];let size=0;
+    rec.ondataavailable=e=>{if(e.data.size){bits.push(e.data);size+=e.data.size}};
+    const stopped=new Promise(ok=>rec.onstop=ok);
+    xjob={ev,rec};ev.onended=()=>rec.state!=='inactive'&&rec.stop();
+    xui(true);try{wl2=await navigator.wakeLock.request('screen')}catch(e){}
+    await ac.resume();rec.start(1000);await ev.play();
+    const t0=Date.now();
+    const frame=()=>{
+      x.drawImage(ev,0,0,W,H);drawCap(x,W,H,ev.currentTime);
+      const p=ev.currentTime/ev.duration,sp=ev.currentTime/Math.max((Date.now()-t0)/1000,.1);
+      $('#xpct').textContent=Math.floor(p*100)+'%';$('#xfill').style.width=p*100+'%';
+      $('#xinfo').textContent=`Speed ${sp.toFixed(1)}× · ${mmss((ev.duration-ev.currentTime)/Math.max(sp,.1))} left · ${(size/1e6).toFixed(1)} MB`;
+      if(window.AndroidSaver&&Math.floor(p*100)>xl){xl=Math.floor(p*100);AndroidSaver.progress('Exporting video','Captions burned in',xl)}
+      if(!ev.ended&&my===xs)requestAnimationFrame(frame);
+    };
+    frame();await stopped;
+    if(my!==xs)return;
+    $('#xpct').textContent='100%';$('#xfill').style.width='100%';
+    await saveBlob(new Blob(bits,{type:mime.split(';')[0]}),file.name.replace(/\.\w+$/,'')+(cur===tr?'-translated':'')+'-captioned.'+(mime.includes('mp4')?'mp4':'webm'));
+    buzz();notify('Video saved','Downloads/CapPro');alert('Video saved.'+(window.AndroidSaver?' Find it in Downloads/CapPro.':''));
+  }catch(e){if(my===xs)alert(e.message)}
+  finally{if(my===xs)xui(false);ev&&ev.remove();ac&&ac.close();wl2&&wl2.release();xjob=null}
+}
+$('#vdl').onclick=exportVideo;
+$('#xcancel').onclick=()=>{xs++;if(xjob){xjob.ev.pause();if(xjob.rec.state!=='inactive')xjob.rec.stop()}xui(false)};
+
+// Background: an inaudible looping sound keeps Chrome from freezing this tab, and shows a notification
+function keepAlive(on){
+  try{
+    if(!on){ka&&ka.pause();ka=null;navigator.mediaSession.metadata=null;return}
+    ka=new Audio(URL.createObjectURL(wav(new Float32Array(16000*10).map((_,i)=>i%2?3e-4:-3e-4))));
+    ka.loop=true;ka.play();
+    navigator.mediaSession.metadata=new MediaMetadata({title:'Generating captions',artist:'CapPro'});
+  }catch(e){}
+}
+setInterval(()=>{if(ka&&P.i>=0)notify('Generating captions',NAMES[P.i]+' · '+Math.floor(Math.max(P.shown,P.target))+'%')},2000);
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&ka){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}});
+
+// Android app: save files to Downloads/CapPro and show a real progress-bar notification
+var xl=0;
+async function saveBlob(blob,name){
+  const S=window.AndroidSaver;
+  if(S){
+    let e=S.begin(name,blob.type||'application/octet-stream');if(e)throw new Error(e);
+    for(let o=0;o<blob.size;o+=3145728){
+      const b64=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(blob.slice(o,o+3145728))});
+      e=S.write(b64);if(e)throw new Error(e);
+    }
+    e=S.end();if(e)throw new Error(e);return;
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+}
+if(window.AndroidSaver)setInterval(()=>{if(P.i<0||$('#prog').hidden)return;AndroidSaver.progress('Generating captions',NAMES[P.i],Math.floor(Math.max(P.shown,P.target)))},2000);
+</script>
+</body>
+</html>
